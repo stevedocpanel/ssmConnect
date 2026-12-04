@@ -1,5 +1,7 @@
 name: Promote DPCONN release
 on:
+  push:
+    branches: ['promotion/**']
   workflow_dispatch:
     inputs:
       version:
@@ -29,4 +31,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_CHANNEL: ${{ inputs.channel }}
           RELEASE_VERSION: ${{ inputs.version }}
-        run: python release/publish.py "$RELEASE_CHANNEL" "$RELEASE_VERSION"
+        run: python release/promote-ready.py
+      - name: Remove completed promotion request
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROMOTION_BRANCH: ${{ github.ref_name }}
+        run: gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$PROMOTION_BRANCH"
