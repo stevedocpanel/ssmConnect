@@ -1,0 +1,32 @@
+name: Promote DPCONN release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version already published in the preceding channel (for example 0.6.0)
+        required: true
+        type: string
+      channel:
+        description: Target channel; UAT requires dev, prod requires UAT
+        required: true
+        type: choice
+        options: [uat, prod]
+permissions:
+  contents: write
+concurrency:
+  group: dpconn-release-promotion
+  cancel-in-progress: false
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Promote verified packages and retain three releases per channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_CHANNEL: ${{ inputs.channel }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: python release/publish.py "$RELEASE_CHANNEL" "$RELEASE_VERSION"

@@ -1,0 +1,26 @@
+name: Publish DPCONN dev
+on:
+  push:
+    branches: ['ready/**']
+permissions:
+  contents: write
+concurrency:
+  group: dpconn-release-promotion
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify staged packages and publish dev release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python release/publish-ready.py
+      - name: Remove completed upload branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          READY_BRANCH: ${{ github.ref_name }}
+        run: gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$READY_BRANCH"
